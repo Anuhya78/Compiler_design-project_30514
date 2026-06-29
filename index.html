@@ -1,0 +1,3077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NL2TAC - Natural Language Compiler & Playground</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="An educational compiler simulator translating natural English commands into optimized Three-Address Code (TAC). Learn about lexical analysis, parsing, semantic checks, and symbol tables.">
+  <meta name="keywords" content="compiler, three-address code, TAC, lexical analysis, syntax analysis, parsing, semantic analysis, symbol table, educational tool, javascript compiler">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Theme Variables & Tokens */
+    :root {
+      --bg-color: #0f1117;
+      --bg-gradient: radial-gradient(circle at top right, #181926, #0f1117 70%);
+      --navbar-bg: rgba(15, 17, 23, 0.75);
+      --surface-color: #1a1d2e;
+      --surface-border: rgba(255, 255, 255, 0.06);
+      --surface-hover: #22263d;
+      --text-color: #f3f4f6;
+      --text-muted: #94a3b8;
+      --text-dark: #0f1117;
+      --accent-color: #6c63ff;
+      --accent-hover: #5a52e6;
+      --accent-glow: rgba(108, 99, 255, 0.25);
+      --accent-gradient: linear-gradient(135deg, #6c63ff, #8b5cf6);
+      --success-color: #22c55e;
+      --success-glow: rgba(34, 197, 94, 0.15);
+      --error-color: #ef4444;
+      --error-glow: rgba(239, 68, 68, 0.15);
+      --warning-color: #f59e0b;
+      --warning-glow: rgba(245, 158, 11, 0.15);
+      
+      --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --transition-speed: 0.3s;
+      
+      --font-sans: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Token Colors - Dark Mode */
+      --tk-keyword: #818cf8;
+      --tk-identifier: #34d399;
+      --tk-number: #fbbf24;
+      --tk-operator: #f472b6;
+      --tk-type: #fb923c;
+      --tk-punct: #94a3b8;
+      --tk-string: #a78bfa;
+      --tk-boolean: #22d3ee;
+      --tk-comment: #64748b;
+    }
+
+    body.light {
+      --bg-color: #f8f9fc;
+      --bg-gradient: radial-gradient(circle at top right, #eef2f6, #f8f9fc 70%);
+      --navbar-bg: rgba(248, 249, 252, 0.75);
+      --surface-color: #ffffff;
+      --surface-border: rgba(0, 0, 0, 0.08);
+      --surface-hover: #f1f5f9;
+      --text-color: #1e293b;
+      --text-muted: #64748b;
+      --accent-glow: rgba(108, 99, 255, 0.15);
+      --success-glow: rgba(34, 197, 94, 0.1);
+      --error-glow: rgba(239, 68, 68, 0.15);
+      --warning-glow: rgba(245, 158, 11, 0.1);
+      
+      --card-shadow: 0 10px 30px rgba(108, 99, 255, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+
+      /* Token Colors - Light Mode */
+      --tk-keyword: #4f46e5;
+      --tk-identifier: #059669;
+      --tk-number: #d97706;
+      --tk-operator: #db2777;
+      --tk-type: #ea580c;
+      --tk-punct: #475569;
+      --tk-string: #7c3aed;
+      --tk-boolean: #0891b2;
+      --tk-comment: #7f8fa4;
+    }
+
+    /* Reset and Core Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-color);
+      background-image: var(--bg-gradient);
+      color: var(--text-color);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background-color var(--transition-speed), color var(--transition-speed);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--surface-border);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* Sticky Navbar with Blur */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      height: 70px;
+      background: var(--navbar-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--surface-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      transition: background var(--transition-speed);
+    }
+    
+    /* Fallback background for browsers not supporting backdrop-filter */
+    @supports not (backdrop-filter: blur(12px)) {
+      .navbar {
+        background: var(--bg-color);
+      }
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-color);
+      text-decoration: none;
+    }
+
+    .nav-brand svg {
+      width: 32px;
+      height: 32px;
+      color: var(--accent-color);
+    }
+
+    .nav-brand span {
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: var(--font-mono);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      list-style: none;
+    }
+
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      transition: color var(--transition-speed), background-color var(--transition-speed);
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--text-color);
+      background-color: var(--surface-border);
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    /* Theme Toggle */
+    .theme-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-color);
+      padding: 0.5rem;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--transition-speed);
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--surface-border);
+    }
+
+    .theme-toggle:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .theme-toggle svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+
+    .theme-toggle .sun-icon {
+      display: none;
+    }
+
+    body.light .theme-toggle .moon-icon {
+      display: none;
+    }
+
+    body.light .theme-toggle .sun-icon {
+      display: block;
+    }
+
+    /* Main Content Router */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .view-container {
+      display: none;
+      opacity: 0;
+      transition: opacity var(--transition-speed) ease-in-out;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem;
+    }
+
+    .view-container.active {
+      display: block;
+      opacity: 1;
+    }
+
+    /* HOME / LANDING VIEW */
+    .hero-section {
+      text-align: center;
+      margin: 3rem 0 5rem 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .badge {
+      background-color: var(--accent-glow);
+      color: var(--accent-color);
+      padding: 0.4rem 1rem;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(108, 99, 255, 0.4);
+      letter-spacing: 0.05em;
+    }
+
+    .hero-title {
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 1.5rem;
+      max-width: 800px;
+    }
+
+    .hero-title span {
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-description {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      max-width: 650px;
+      margin-bottom: 2.5rem;
+      line-height: 1.6;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 0.75rem 1.75rem;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease-in-out;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: white;
+      box-shadow: 0 4px 15px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.95;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(108, 99, 255, 0.4);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface-color);
+      color: var(--text-color);
+      border-color: var(--surface-border);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+
+    /* Feature Grid (5 Compiler Phases) */
+    .section-header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .section-header h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 5rem;
+    }
+
+    .feature-card {
+      background-color: var(--surface-color);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      box-shadow: var(--card-shadow);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent-color);
+    }
+
+    .feature-icon-wrapper {
+      width: 48px;
+      height: 48px;
+      background-color: var(--accent-glow);
+      color: var(--accent-color);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.25rem auto;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+    }
+
+    .feature-card h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .feature-card p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Live Mini-Demo Section */
+    .demo-section {
+      background-color: var(--surface-color);
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      padding: 3rem 2rem;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 3rem;
+    }
+
+    .demo-container {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    @media (max-width: 768px) {
+      .demo-container {
+        grid-template-columns: 1fr;
+      }
+      .navbar {
+        padding: 0 1rem;
+      }
+      .nav-links {
+        gap: 0.5rem;
+      }
+      .hero-title {
+        font-size: 2.5rem;
+      }
+    }
+
+    .demo-info h3 {
+      font-size: 1.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .demo-info p {
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+
+    .demo-selector {
+      margin-bottom: 1.5rem;
+    }
+
+    .demo-selector label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.875rem;
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+    }
+
+    .select-input {
+      width: 100%;
+      background-color: var(--bg-color);
+      border: 1px solid var(--surface-border);
+      color: var(--text-color);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      outline: none;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: border-color var(--transition-speed);
+    }
+
+    .select-input:focus {
+      border-color: var(--accent-color);
+    }
+
+    .demo-display {
+      background-color: #0c0d16;
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+    }
+
+    .demo-line {
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .demo-label {
+      color: #64748b;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .demo-value {
+      color: #e2e8f0;
+      word-break: break-all;
+    }
+
+    .demo-value.tokens {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.25rem;
+    }
+
+    .demo-value.tac {
+      color: var(--tk-identifier);
+    }
+
+    /* COMPILER PLAYGROUND VIEW */
+    .playground-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+      .playground-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left Panel: Input */
+    .playground-left {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .panel-card {
+      background-color: var(--surface-color);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .panel-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .panel-title svg {
+      width: 20px;
+      height: 20px;
+      color: var(--accent-color);
+    }
+
+    .counts-badge {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Editor Wrapper for Line Numbers and Textarea */
+    .editor-container {
+      position: relative;
+      background-color: #0c0d16;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      display: flex;
+      min-height: 350px;
+      max-height: 500px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      line-height: 1.5rem;
+      transition: border-color var(--transition-speed);
+    }
+
+    .editor-container:focus-within {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .line-numbers {
+      width: 48px;
+      padding: 1rem 0;
+      border-right: 1px solid var(--surface-border);
+      user-select: none;
+      text-align: right;
+      color: #475569;
+      background-color: #07080e;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .line-num {
+      padding-right: 8px;
+      height: 1.5rem;
+      transition: background-color var(--transition-speed), color var(--transition-speed);
+    }
+
+    .line-num.error-line-num {
+      background-color: rgba(239, 68, 68, 0.2);
+      color: var(--error-color);
+      border-left: 2px solid var(--error-color);
+      font-weight: bold;
+    }
+
+    .editor-textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #e2e8f0;
+      padding: 1rem;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      line-height: 1.5rem;
+      overflow-y: auto;
+      white-space: pre;
+      tab-size: 4;
+    }
+
+    body.light .editor-textarea {
+      color: #0f1117;
+    }
+
+    .editor-controls {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    /* Quick Examples Panel */
+    .quick-inserts {
+      margin-top: 1rem;
+    }
+
+    .quick-inserts-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .quick-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .pill-btn {
+      background-color: var(--surface-hover);
+      border: 1px solid var(--surface-border);
+      color: var(--text-color);
+      border-radius: 6px;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      transition: all 0.2s;
+    }
+
+    .pill-btn:hover {
+      background-color: var(--accent-color);
+      color: white;
+      border-color: var(--accent-color);
+      transform: translateY(-1px);
+    }
+
+    /* Right Panel: Output Tabs */
+    .playground-right {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--surface-border);
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all var(--transition-speed);
+      outline: none;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-color);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-color);
+      border-bottom-color: var(--accent-color);
+    }
+
+    .tab-content {
+      display: none;
+      flex: 1;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* TAC Tab Styles */
+    .tac-output-container {
+      background-color: #0c0d16;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      min-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .tac-line {
+      display: flex;
+      gap: 1rem;
+      border-radius: 4px;
+      padding: 0.1rem 0.5rem;
+    }
+
+    .tac-line-num {
+      width: 24px;
+      text-align: right;
+      color: #475569;
+      user-select: none;
+    }
+
+    .tac-code {
+      flex: 1;
+      white-space: pre-wrap;
+    }
+
+    .tac-error-line {
+      background-color: var(--error-glow);
+      border-left: 3px solid var(--error-color);
+      color: #f87171;
+    }
+
+    .tac-success-line {
+      background-color: rgba(34, 197, 94, 0.05);
+      border-left: 3px solid var(--success-color);
+    }
+
+    .output-banner {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    .output-banner.success {
+      background-color: var(--success-glow);
+      color: var(--success-color);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .output-banner.error {
+      background-color: var(--error-glow);
+      color: var(--error-color);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .output-banner.empty {
+      background-color: var(--surface-color);
+      color: var(--text-muted);
+      border: 1px solid var(--surface-border);
+    }
+
+    .action-header {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Tokens Tab Styles */
+    .tokens-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      overflow-y: auto;
+      max-height: 450px;
+      padding-right: 0.5rem;
+    }
+
+    .token-line {
+      background-color: var(--surface-color);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .token-line-header {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      font-family: var(--font-mono);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .token-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .token-chip {
+      display: inline-flex;
+      flex-direction: column;
+      font-family: var(--font-mono);
+      border-radius: 6px;
+      overflow: hidden;
+      font-size: 0.75rem;
+      border: 1px solid var(--surface-border);
+    }
+
+    .token-type {
+      padding: 0.15rem 0.4rem;
+      font-weight: 700;
+      font-size: 0.65rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #0f1117;
+      text-align: center;
+    }
+
+    .token-val {
+      padding: 0.25rem 0.5rem;
+      background-color: rgba(255, 255, 255, 0.04);
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    body.light .token-val {
+      background-color: rgba(0, 0, 0, 0.02);
+      color: #0f1117;
+    }
+
+    /* Chip Colors */
+    .token-chip.keyword .token-type { background-color: var(--tk-keyword); }
+    .token-chip.identifier .token-type { background-color: var(--tk-identifier); }
+    .token-chip.number .token-type { background-color: var(--tk-number); }
+    .token-chip.operator .token-type { background-color: var(--tk-operator); color: white !important; }
+    .token-chip.type .token-type { background-color: var(--tk-type); }
+    .token-chip.punct .token-type { background-color: var(--tk-punct); color: white !important; }
+    .token-chip.string .token-type { background-color: var(--tk-string); }
+    .token-chip.boolean .token-type { background-color: var(--tk-boolean); }
+    .token-chip.comment .token-type { background-color: var(--tk-comment); }
+
+    .token-summary {
+      background-color: var(--surface-color);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .token-summary-title {
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Symbol Table Tab Styles */
+    .table-container {
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      overflow: hidden;
+      background-color: var(--surface-color);
+    }
+
+    .symbol-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+    }
+
+    .symbol-table th {
+      background-color: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--surface-border);
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 0.75rem 1rem;
+    }
+
+    body.light .symbol-table th {
+      background-color: rgba(0, 0, 0, 0.02);
+    }
+
+    .symbol-table td {
+      border-bottom: 1px solid var(--surface-border);
+      padding: 0.75rem 1rem;
+      color: var(--text-color);
+    }
+
+    .symbol-table tbody tr:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .symbol-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .symbol-table td.name {
+      color: var(--tk-identifier);
+      font-weight: 600;
+    }
+
+    .symbol-table td.type-col {
+      color: var(--tk-type);
+    }
+
+    .symbol-table td.val-col {
+      color: var(--tk-number);
+    }
+
+    /* Compiler Phases Tab Styles */
+    .pipeline-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .pipeline-flow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--surface-color);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 1.5rem 1rem;
+      overflow-x: auto;
+      gap: 0.5rem;
+    }
+
+    .pipeline-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      padding: 0.5rem;
+      border-radius: 8px;
+      min-width: 90px;
+      transition: all 0.2s;
+    }
+
+    .pipeline-node:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .pipeline-node.selected {
+      background-color: var(--accent-glow);
+      border: 1px solid rgba(108, 99, 255, 0.3);
+    }
+
+    .pipeline-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 2px solid var(--surface-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: all var(--transition-speed);
+    }
+
+    body.light .pipeline-icon {
+      background-color: rgba(0, 0, 0, 0.03);
+    }
+
+    /* Node States */
+    .pipeline-node.pass .pipeline-icon {
+      border-color: var(--success-color);
+      color: var(--success-color);
+      background-color: var(--success-glow);
+    }
+
+    .pipeline-node.fail .pipeline-icon {
+      border-color: var(--error-color);
+      color: var(--error-color);
+      background-color: var(--error-glow);
+    }
+
+    .pipeline-node.active-phase .pipeline-icon {
+      border-color: var(--accent-color);
+      color: var(--accent-color);
+      background-color: var(--accent-glow);
+      box-shadow: 0 0 10px var(--accent-color);
+      animation: pulse 1s infinite alternate;
+    }
+
+    .pipeline-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .pipeline-node.selected .pipeline-label {
+      color: var(--text-color);
+    }
+
+    .pipeline-arrow {
+      color: var(--surface-border);
+      font-size: 1.25rem;
+      user-select: none;
+    }
+
+    .phase-detail-panel {
+      background-color: var(--surface-color);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: var(--card-shadow);
+      min-height: 180px;
+    }
+
+    .phase-detail-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .phase-detail-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 1rem;
+    }
+
+    .phase-stats {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      background-color: #0c0d16;
+      border: 1px solid var(--surface-border);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-y: auto;
+      max-height: 150px;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+    }
+
+    body.light .phase-stats {
+      color: #0f1117;
+    }
+
+    /* Keyframe Animations */
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 0 4px var(--accent-color); }
+      100% { transform: scale(1.08); box-shadow: 0 0 12px var(--accent-color); }
+    }
+
+    /* LEARN PAGE VIEW */
+    .learn-layout {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .accordion-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .accordion-item {
+      background-color: var(--surface-color);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--card-shadow);
+      transition: border-color 0.2s;
+    }
+
+    .accordion-item:hover {
+      border-color: var(--accent-color);
+    }
+
+    .accordion-header {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--text-color);
+      font-family: var(--font-sans);
+      font-size: 1.15rem;
+      font-weight: 600;
+      text-align: left;
+      padding: 1.25rem 1.5rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      outline: none;
+    }
+
+    .accordion-icon {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      transition: transform var(--transition-speed);
+    }
+
+    .accordion-item.active .accordion-icon {
+      transform: rotate(180deg);
+      color: var(--accent-color);
+    }
+
+    .accordion-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease-out;
+    }
+
+    .accordion-body {
+      padding: 0 1.5rem 1.5rem 1.5rem;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .accordion-body p strong {
+      color: var(--text-color);
+    }
+
+    .learn-code-block {
+      background-color: #0c0d16;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    body.light .learn-code-block {
+      color: #0f1117;
+    }
+
+    .learn-list {
+      padding-left: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    /* Footer styling */
+    footer {
+      border-top: 1px solid var(--surface-border);
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: auto;
+      background-color: rgba(var(--bg-color) === '#0f1117' ? 15 : 248, var(--bg-color) === '#0f1117' ? 17 : 249, var(--bg-color) === '#0f1117' ? 23 : 252, 0.4);
+    }
+
+    /* Utility Classes */
+    .hidden {
+      display: none !important;
+    }
+
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface-hover) 25%, var(--surface-border) 50%, var(--surface-hover) 75%);
+      background-size: 200% 100%;
+      animation: loading 1.5s infinite;
+      border-radius: 4px;
+      height: 1.25rem;
+    }
+
+    @keyframes loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Highlight syntax styles */
+    .hl-kw { color: var(--tk-keyword); font-weight: 600; }
+    .hl-id { color: var(--tk-identifier); font-weight: 500; }
+    .hl-num { color: var(--tk-number); }
+    .hl-op { color: var(--tk-operator); }
+    .hl-type { color: var(--tk-type); }
+    .hl-punct { color: var(--tk-punct); }
+    .hl-str { color: var(--tk-string); }
+    .hl-bool { color: var(--tk-boolean); }
+    .hl-comm { color: var(--tk-comment); font-style: italic; }
+    .hl-temp { color: var(--accent-color); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Navbar -->
+  <nav class="navbar">
+    <a href="#" class="nav-brand" onclick="navigateTo('home')">
+      <!-- Compiler Icon SVG -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16 18 22 12 16 6"></polyline>
+        <polyline points="8 6 2 12 8 18"></polyline>
+        <line x1="14" y1="4" x2="10" y2="20"></line>
+      </svg>
+      <span>NL2TAC</span>
+    </a>
+    
+    <ul class="nav-links">
+      <li><a class="nav-link active" id="link-home" onclick="navigateTo('home')">Home</a></li>
+      <li><a class="nav-link" id="link-playground" onclick="navigateTo('playground')">Playground</a></li>
+      <li><a class="nav-link" id="link-learn" onclick="navigateTo('learn')">Learn</a></li>
+    </ul>
+
+    <div class="nav-controls">
+      <!-- Dark/Light Mode Toggle -->
+      <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()" aria-label="Toggle Light/Dark Theme">
+        <!-- Moon Icon -->
+        <svg class="moon-icon" viewBox="0 0 24 24">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <!-- Sun Icon -->
+        <svg class="sun-icon" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content Router -->
+  <main>
+    
+    <!-- HOME / LANDING VIEW -->
+    <section class="view-container active" id="view-home">
+      <div class="hero-section">
+        <div class="badge">EDUCATIONAL COMPILER SIMULATOR</div>
+        <h1 class="hero-title">Write Natural English. <br>Get <span>Three-Address Code</span>.</h1>
+        <p class="hero-description">
+          An interactive, rule-based compiler playground designed to teach lexical, syntax, semantic, and intermediate code generation phases step-by-step.
+        </p>
+        <div class="hero-cta-group">
+          <button class="btn btn-primary" onclick="navigateTo('playground')">Try Playground</button>
+          <button class="btn btn-secondary" onclick="navigateTo('learn')">Learn Compiler Phases</button>
+        </div>
+      </div>
+
+      <!-- Feature Grid -->
+      <div class="section-header">
+        <h2>Visual Compiler Pipeline</h2>
+        <p>Explore the 5 classical compilation phases implemented entirely from scratch.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">01</div>
+          <h3>Lexical Analysis</h3>
+          <p>Scans text into color-coded tokens (keywords, identifiers, numbers) using strict regular expressions.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">02</div>
+          <h3>Syntax Analysis</h3>
+          <p>Verifies grammatical rules like statement patterns, reporting syntax and spelling mistakes immediately.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">03</div>
+          <h3>Semantic Analysis</h3>
+          <p>Checks variable double declarations, undeclared usage, and ensures compatibility of types.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">04</div>
+          <h3>Symbol Table</h3>
+          <p>Manages global state, variable scopes, tracking mock hardware memory address space offsets.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">05</div>
+          <h3>TAC Generation</h3>
+          <p>Produces linear Three-Address Code output instructions utilizing temporary variables.</p>
+        </div>
+      </div>
+
+      <!-- Live Mini-Demo Section -->
+      <div class="demo-section">
+        <div class="demo-container">
+          <div class="demo-info">
+            <h3>See it in action</h3>
+            <p>
+              Select a natural language command template below to preview how it moves through token mapping, syntax validation, and converts into three-address code logic.
+            </p>
+            <div class="demo-selector">
+              <label for="demo-template-select">Select Template:</label>
+              <select id="demo-template-select" class="select-input" onchange="runDemoCompile()">
+                <option value="declare">Declare integer counter</option>
+                <option value="set" selected>Set counter to 100</option>
+                <option value="arithmetic">Add counter and 5 store in nextVal</option>
+                <option value="if">If counter greater than nextVal goto L1</option>
+                <option value="inc">Increment counter</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="loadDemoIntoPlayground()">Open in Playground</button>
+          </div>
+
+          <div class="demo-display">
+            <div class="demo-line">
+              <span class="demo-label">1. Natural Language Input</span>
+              <div class="demo-value" id="demo-input-val">Set counter to 100</div>
+            </div>
+            <div class="demo-line">
+              <span class="demo-label">2. Tokenized Output</span>
+              <div class="demo-value tokens" id="demo-tokens-val">
+                <!-- Loaded dynamically -->
+              </div>
+            </div>
+            <div class="demo-line">
+              <span class="demo-label">3. Compiler Output (TAC)</span>
+              <div class="demo-value tac" id="demo-tac-val">counter = 100</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPILER PLAYGROUND VIEW -->
+    <section class="view-container" id="view-playground">
+      <div class="playground-layout">
+        
+        <!-- Left Panel: Input & Controls -->
+        <div class="playground-left">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                Source Instructions
+              </span>
+              <span class="counts-badge" id="char-line-counts">Lines: 1 | Chars: 0</span>
+            </div>
+
+            <!-- Code Editor with line gutter -->
+            <div class="editor-container">
+              <div class="line-numbers" id="line-numbers-gutter">
+                <div class="line-num">1</div>
+              </div>
+              <textarea id="playground-editor" class="editor-textarea" spellcheck="false" placeholder="Type natural language instructions here...&#10;For example:&#10;Declare integer x&#10;Set x to 10&#10;Increment x" oninput="onEditorInput()" onscroll="syncEditorScroll()"></textarea>
+            </div>
+
+            <div class="editor-controls">
+              <button class="btn btn-primary" onclick="compilePlayground()" style="flex: 2;">
+                <!-- Play Icon -->
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+                Compile (Ctrl+Enter)
+              </button>
+              <button class="btn btn-secondary" onclick="clearPlayground()" style="flex: 1;">Clear</button>
+            </div>
+
+            <!-- Quick Insertion Buttons -->
+            <div class="quick-inserts">
+              <div class="quick-inserts-label">Quick Examples</div>
+              <div class="quick-grid">
+                <button class="pill-btn" onclick="insertExample('Declare integer x')">Declare Int</button>
+                <button class="pill-btn" onclick="insertExample('Declare float y')">Declare Float</button>
+                <button class="pill-btn" onclick="insertExample('Set x to 10')">Set Var</button>
+                <button class="pill-btn" onclick="insertExample('Add x and 5 store in result')">Add</button>
+                <button class="pill-btn" onclick="insertExample('Subtract 5 from y store in res')">Subtract</button>
+                <button class="pill-btn" onclick="insertExample('Multiply x by 2 store in doubleX')">Multiply</button>
+                <button class="pill-btn" onclick="insertExample('Divide y by 2 store in halfY')">Divide</button>
+                <button class="pill-btn" onclick="insertExample('If x greater than y goto L1')">If Greater</button>
+                <button class="pill-btn" onclick="insertExample('Label L1')">Label</button>
+                <button class="pill-btn" onclick="insertExample('Increment x')">Increment</button>
+                <button class="pill-btn" onclick="insertExample('Decrement y')">Decrement</button>
+                <button class="pill-btn" onclick="insertExample('Print x')">Print</button>
+                <button class="pill-btn" onclick="insertExample('Read x')">Read</button>
+                <button class="pill-btn" onclick="insertExample('Call compute')">Call</button>
+                <button class="pill-btn" onclick="insertExample('Return x')">Return</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Output Tabs -->
+        <div class="playground-right">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('tac')">TAC Output</button>
+            <button class="tab-btn" onclick="switchTab('tokens')">Tokens</button>
+            <button class="tab-btn" onclick="switchTab('symbol')">Symbol Table</button>
+            <button class="tab-btn" onclick="switchTab('phases')">Compiler Phases</button>
+          </div>
+
+          <!-- TAB 1: TAC Output -->
+          <div class="tab-content active" id="tab-tac">
+            <div class="action-header">
+              <button class="btn btn-secondary" onclick="copyTacOutput()" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Copy Output</button>
+              <button class="btn btn-secondary" onclick="downloadTacFile()" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Download .tac</button>
+              <button class="btn btn-secondary" onclick="shareCode()" style="padding: 0.5rem 1rem; font-size: 0.85rem;" title="Share this code via URL link">Share</button>
+            </div>
+            
+            <div class="output-banner empty" id="tac-banner">
+              Enter code and click compile.
+            </div>
+
+            <div class="tac-output-container" id="tac-code-display">
+              <!-- Rendered lines of TAC -->
+              <span style="color: var(--text-muted);">// Ready to compile...</span>
+            </div>
+          </div>
+
+          <!-- TAB 2: Tokens -->
+          <div class="tab-content" id="tab-tokens">
+            <div class="token-summary">
+              <div class="token-summary-title">
+                <span>Token Summary</span>
+                <span id="total-tokens-count">Tokens: 0</span>
+              </div>
+              <div id="token-summary-breakdown" style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+                No tokens detected yet.
+              </div>
+            </div>
+            
+            <div class="tokens-container" id="tokens-display">
+              <!-- Per statement tokens list -->
+              <span style="color: var(--text-muted);">Lexical tokens will be displayed here after compiling.</span>
+            </div>
+          </div>
+
+          <!-- TAB 3: Symbol Table -->
+          <div class="tab-content" id="tab-symbol">
+            <div class="table-container">
+              <table class="symbol-table" id="symbol-table-display">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Simulated Value</th>
+                    <th>Scope</th>
+                    <th>Address</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-muted); font-style: italic;">
+                      No variables declared yet. Use "Declare &lt;type&gt; &lt;name&gt;"
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 4: Compiler Phases -->
+          <div class="tab-content" id="tab-phases">
+            <div class="pipeline-wrapper">
+              <div class="pipeline-flow">
+                <div class="pipeline-node selected" id="node-lexical" onclick="showPhaseDetail('lexical')">
+                  <div class="pipeline-icon">L</div>
+                  <div class="pipeline-label">Lexical</div>
+                </div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-node" id="node-syntax" onclick="showPhaseDetail('syntax')">
+                  <div class="pipeline-icon">S</div>
+                  <div class="pipeline-label">Syntax</div>
+                </div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-node" id="node-semantic" onclick="showPhaseDetail('semantic')">
+                  <div class="pipeline-icon">M</div>
+                  <div class="pipeline-label">Semantic</div>
+                </div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-node" id="node-symbol" onclick="showPhaseDetail('symbol')">
+                  <div class="pipeline-icon">T</div>
+                  <div class="pipeline-label">Symbols</div>
+                </div>
+                <div class="pipeline-arrow">&rarr;</div>
+                <div class="pipeline-node" id="node-tac" onclick="showPhaseDetail('tac')">
+                  <div class="pipeline-icon">G</div>
+                  <div class="pipeline-label">TAC Gen</div>
+                </div>
+              </div>
+
+              <!-- Phase details content -->
+              <div class="phase-detail-panel" id="phase-detail-content">
+                <div class="phase-detail-title">
+                  <span id="phase-name">Lexical Analysis</span>
+                  <span id="phase-status-badge" style="font-size: 0.8rem; font-family: var(--font-mono); color: var(--text-muted);">PENDING</span>
+                </div>
+                <p class="phase-detail-desc" id="phase-description">
+                  Click on any phase block above to view what logic was processed and its internal state statistics for this compilation run.
+                </p>
+                <div class="phase-stats" id="phase-stats-box">
+                  No stats available. Compile code first.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- LEARN PAGE VIEW -->
+    <section class="view-container" id="view-learn">
+      <div class="section-header">
+        <h2>Compiler Theory</h2>
+        <p>A step-by-step walkthrough explaining the 5 phases of a compiler engine.</p>
+      </div>
+
+      <div class="learn-layout">
+        <div class="accordion-group">
+          
+          <!-- Accordion 1: Lexical Analysis -->
+          <div class="accordion-item" id="learn-acc-1">
+            <button class="accordion-header" onclick="toggleAccordion(1)">
+              <span>1. Lexical Analysis (Tokenization)</span>
+              <span class="accordion-icon">&#9660;</span>
+            </button>
+            <div class="accordion-content">
+              <div class="accordion-body">
+                <p>
+                  <strong>Lexical Analysis</strong> is the initial phase of any compiler. It scans the raw source code character-by-character from left to right and groups them into sequences called <strong>lexemes</strong>, which are mapped to categories called <strong>tokens</strong>.
+                </p>
+                <p>
+                  This compiler maps statements using regex rule matches defined for types, keywords, values, and identifiers. Lexical rules ensure syntax checking is grounded on correct tokens.
+                </p>
+                <div class="learn-code-block">Input Statement: "Declare integer age"
+
+Tokens Generated:
+1. TYPE      -> "integer"
+2. IDENTIFIER -> "age"</div>
+                <p><strong>Common Token Types Table:</strong></p>
+                <ul class="learn-list">
+                  <li><strong>KEYWORD:</strong> Built-in commands e.g., <code>declare</code>, <code>set</code>, <code>if</code>, <code>goto</code></li>
+                  <li><strong>IDENTIFIER:</strong> Variable names e.g., <code>count</code>, <code>x</code> (Must match <code>/^[a-zA-Z_][a-zA-Z0-9_]*$/</code>)</li>
+                  <li><strong>TYPE:</strong> Primitive types e.g., <code>integer</code>, <code>float</code>, <code>string</code>, <code>boolean</code></li>
+                  <li><strong>NUMBER:</strong> Numeric constants e.g., <code>10</code>, <code>3.14</code></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 2: Syntax Analysis -->
+          <div class="accordion-item" id="learn-acc-2">
+            <button class="accordion-header" onclick="toggleAccordion(2)">
+              <span>2. Syntax Analysis (Parsing)</span>
+              <span class="accordion-icon">&#9660;</span>
+            </button>
+            <div class="accordion-content">
+              <div class="accordion-body">
+                <p>
+                  <strong>Syntax Analysis</strong> (Parsing) takes the sequence of tokens from the Lexer and checks whether they fit the language rules defined by the formal grammar.
+                </p>
+                <p>
+                  For this educational compiler, we match whole statements against rule-based regex patterns. If a statement fails to match any valid regex, a <em>"Syntax Error: Unrecognized statement"</em> is generated.
+                </p>
+                <div class="learn-code-block">Input: "Set x to 50"
+
+Parse Tree (Representation):
+     [SetStatement]
+       /   |   \
+    'Set'  x   'to'
+           |
+       [Ident]
+           |
+          'x'</div>
+                <p>If you type <code>Set x 50</code> (missing the keyword <code>to</code>), the parser will reject it because it doesn't match the required <code>^Set &lt;var&gt; to &lt;value&gt;$</code> grammar template.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 3: Semantic Analysis -->
+          <div class="accordion-item" id="learn-acc-3">
+            <button class="accordion-header" onclick="toggleAccordion(3)">
+              <span>3. Semantic Analysis (Context Checks)</span>
+              <span class="accordion-icon">&#9660;</span>
+            </button>
+            <div class="accordion-content">
+              <div class="accordion-body">
+                <p>
+                  A program can be syntactically correct but semantically meaningless. <strong>Semantic Analysis</strong> verifies constraints that cannot be caught by syntax checks. These include:
+                </p>
+                <ul class="learn-list">
+                  <li><strong>Variable Declarations:</strong> Making sure you don't use a variable before declaring it with <code>Declare</code>.</li>
+                  <li><strong>Unique Declarations:</strong> Emitting an error if a variable is declared twice (e.g. <code>Declare integer x</code> followed by <code>Declare float x</code>).</li>
+                  <li><strong>Type Compatibility:</strong> Ensuring operations are valid for a type (e.g. you cannot increment a variable declared with type <code>string</code>).</li>
+                </ul>
+                <div class="learn-code-block">Example violation:
+1. Declare string name
+2. Increment name  <-- Semantic Error: Cannot increment non-numeric variable 'name' of type 'string'</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 4: The Symbol Table -->
+          <div class="accordion-item" id="learn-acc-4">
+            <button class="accordion-header" onclick="toggleAccordion(4)">
+              <span>4. Symbol Table Management</span>
+              <span class="accordion-icon">&#9660;</span>
+            </button>
+            <div class="accordion-content">
+              <div class="accordion-body">
+                <p>
+                  The <strong>Symbol Table</strong> is a central data structure compiled and maintained throughout all compilation phases. It acts as a database mapping variable names to their critical metadata:
+                </p>
+                <ul class="learn-list">
+                  <li><strong>Type:</strong> The declared data type (e.g. integer, double, char).</li>
+                  <li><strong>Value:</strong> The simulated runtime value tracking assignments during compilation.</li>
+                  <li><strong>Scope:</strong> The variable visibility scope (always <code>global</code> in this project).</li>
+                  <li><strong>Memory Address:</strong> Mock physical RAM space allocated dynamically (e.g. sequentially in 4-byte boundaries starting from <code>0x1000</code>).</li>
+                </ul>
+                <div class="learn-code-block">Structure:
+Name    | Type    | Value | Scope  | Address
+--------|---------|-------|--------|--------
+counter | integer | 100   | global | 0x1000
+price   | float   | 4.99  | global | 0x1004</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 5: TAC / Intermediate Code Generation -->
+          <div class="accordion-item" id="learn-acc-5">
+            <button class="accordion-header" onclick="toggleAccordion(5)">
+              <span>5. Three-Address Code (TAC) Generation</span>
+              <span class="accordion-icon">&#9660;</span>
+            </button>
+            <div class="accordion-content">
+              <div class="accordion-body">
+                <p>
+                  <strong>Three-Address Code (TAC)</strong> is a standardized intermediate representation (IR) used by compilers. Every instruction has at most three operands: two input variables/literals and one destination variable.
+                </p>
+                <p>
+                  TAC represents complex nested instructions linearly, which is ideal for optimization phases before generating actual assembly code.
+                </p>
+                <p><strong>Example translations supported in this tool:</strong></p>
+                <div class="learn-code-block">1. Declare integer x
+   TAC: declare int x
+
+2. Set x to 10
+   TAC: x = 10
+
+3. Add x and 5 store in y
+   TAC: t1 = x + 5
+        y = t1
+
+4. If x greater than y goto L1
+   TAC: if x > y goto L1
+
+5. Increment x
+   TAC: x = x + 1</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>&copy; 2026 NL2TAC educational tool. Implemented with vanilla HTML, CSS, and Javascript. All compiler checks run locally.</p>
+  </footer>
+
+  <script>
+    /* =========================================================================
+       1. TOKEN SPECIFICATION & LEXER CODE
+       ========================================================================= */
+    const TOKEN_SPEC = [
+      { type: 'TYPE', regex: /^(integer|int|float|string|boolean|bool|double|char)\b/i },
+      { type: 'KEYWORD', regex: /^(declare|set|to|add|and|store|in|subtract|from|multiply|by|divide|if|greater|less|equal|than|goto|label|print|read|call|return|increment|decrement)\b/i },
+      { type: 'BOOLEAN', regex: /^(true|false)\b/i },
+      { type: 'INVALID_ID', regex: /^\d+[a-zA-Z_][a-zA-Z0-9_]*\b/ }, // starts with number
+      { type: 'NUMBER', regex: /^\d+(\.\d+)?\b/ },
+      { type: 'STRING', regex: /^"[^"]*"/ },
+      { type: 'IDENTIFIER', regex: /^[a-zA-Z_][a-zA-Z0-9_]*\b/ },
+      { type: 'OPERATOR', regex: /^[+\-*/><=]/ },
+      { type: 'PUNCT', regex: /^[,:;()]/ },
+      { type: 'WHITESPACE', regex: /^\s+/ },
+      { type: 'UNKNOWN', regex: /^[^a-zA-Z0-9_\s]+/ }
+    ];
+
+    function tokenizeLine(lineText, lineNum) {
+      const tokens = [];
+      let currentOffset = 0;
+      
+      while (currentOffset < lineText.length) {
+        let match = null;
+        let matchedSpec = null;
+        
+        for (const spec of TOKEN_SPEC) {
+          const res = spec.regex.exec(lineText.substring(currentOffset));
+          if (res) {
+            match = res[0];
+            matchedSpec = spec;
+            break;
+          }
+        }
+        
+        if (match !== null) {
+          if (matchedSpec.type !== 'WHITESPACE') {
+            tokens.push({
+              type: matchedSpec.type,
+              value: match,
+              line: lineNum,
+              start: currentOffset,
+              end: currentOffset + match.length
+            });
+          }
+          currentOffset += match.length;
+        } else {
+          // Consume unknown character
+          const char = lineText[currentOffset];
+          tokens.push({
+            type: 'UNKNOWN',
+            value: char,
+            line: lineNum,
+            start: currentOffset,
+            end: currentOffset + 1
+          });
+          currentOffset += 1;
+        }
+      }
+      return tokens;
+    }
+
+    /* =========================================================================
+       2. COMPILER CLASS (LEXICAL, SYNTAX, SEMANTIC, TABLE, TAC GENERATOR)
+       ========================================================================= */
+    class Compiler {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.variables = {}; // Map of name -> { name, type, value, scope, address }
+        this.labels = new Set();
+        this.tempCount = 0;
+        this.allTokens = [];
+        this.errors = []; // Array of { line, phase, message }
+        this.tacLines = []; // Array of { line, success, code, error }
+        this.phaseStatus = { lexical: 'pending', syntax: 'pending', semantic: 'pending', symbol: 'pending', tac: 'pending' };
+        this.phaseDetails = { lexical: '', syntax: '', semantic: '', symbol: '', tac: '' };
+      }
+
+      nextTemp() {
+        return 't' + (++this.tempCount);
+      }
+
+      prePassLabels(lines) {
+        this.labels.clear();
+        for (let i = 0; i < lines.length; i++) {
+          const trimmed = lines[i].trim();
+          if (/^Label\s+/i.test(trimmed)) {
+            const match = /^Label\s+(\S+)$/i.exec(trimmed);
+            if (match) {
+              const label = match[1];
+              if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(label)) {
+                this.labels.add(label);
+              }
+            }
+          }
+        }
+      }
+
+      compile(sourceCode) {
+        this.reset();
+        
+        const rawLines = sourceCode.split('\n');
+        this.prePassLabels(rawLines);
+
+        let hasLexicalError = false;
+        let hasSyntaxError = false;
+        let hasSemanticError = false;
+
+        // Process line by line
+        for (let i = 0; i < rawLines.length; i++) {
+          const lineNum = i + 1;
+          const result = this.compileLine(rawLines[i], lineNum);
+          
+          if (result.tokens.length > 0) {
+            this.allTokens.push({ line: lineNum, list: result.tokens });
+          }
+
+          if (!result.success) {
+            this.errors.push({ line: lineNum, phase: result.phase, message: result.error });
+            
+            if (result.phase === 'lexical') hasLexicalError = true;
+            if (result.phase === 'syntax') hasSyntaxError = true;
+            if (result.phase === 'semantic') hasSemanticError = true;
+            
+            this.tacLines.push({
+              line: lineNum,
+              success: false,
+              code: null,
+              error: result.error
+            });
+          } else {
+            this.tacLines.push({
+              line: lineNum,
+              success: true,
+              code: result.code,
+              error: null
+            });
+          }
+        }
+
+        // Set Phase Statuses
+        this.phaseStatus.lexical = hasLexicalError ? 'fail' : 'pass';
+        
+        if (hasLexicalError) {
+          this.phaseStatus.syntax = 'pending';
+          this.phaseStatus.semantic = 'pending';
+          this.phaseStatus.symbol = 'pending';
+          this.phaseStatus.tac = 'pending';
+        } else {
+          this.phaseStatus.syntax = hasSyntaxError ? 'fail' : 'pass';
+          if (hasSyntaxError) {
+            this.phaseStatus.semantic = 'pending';
+            this.phaseStatus.symbol = 'pending';
+            this.phaseStatus.tac = 'pending';
+          } else {
+            this.phaseStatus.semantic = hasSemanticError ? 'fail' : 'pass';
+            this.phaseStatus.symbol = 'pass'; // symbol table gets generated anyway for valid segments
+            this.phaseStatus.tac = hasSemanticError ? 'fail' : 'pass';
+          }
+        }
+
+        this.generatePhaseDetails();
+        return this.errors.length === 0;
+      }
+
+      compileLine(lineText, lineNum) {
+        const trimmed = lineText.trim();
+        
+        // 1. Skip Empty Lines
+        if (trimmed === '') {
+          return { success: true, code: '', phase: 'none', tokens: [], error: null };
+        }
+        
+        // 2. Comments Support
+        if (trimmed.startsWith('#') || trimmed.startsWith('//')) {
+          const tokens = [{ type: 'COMMENT', value: trimmed, line: lineNum }];
+          return { success: true, code: trimmed.startsWith('//') ? trimmed.replace(/^\/\//, '#') : trimmed, phase: 'tac', tokens: tokens, error: null };
+        }
+
+        // 3. Lexical Analysis
+        const tokens = tokenizeLine(lineText, lineNum);
+        
+        const invalidIdToken = tokens.find(t => t.type === 'INVALID_ID');
+        if (invalidIdToken) {
+          return {
+            success: false,
+            code: null,
+            phase: 'lexical',
+            tokens: tokens,
+            error: `Lexical Error: Invalid identifier '${invalidIdToken.value}' (cannot start with a digit) at line ${lineNum}`
+          };
+        }
+        
+        const unknownToken = tokens.find(t => t.type === 'UNKNOWN');
+        if (unknownToken) {
+          return {
+            success: false,
+            code: null,
+            phase: 'lexical',
+            tokens: tokens,
+            error: `Lexical Error: Invalid character '${unknownToken.value}' at line ${lineNum}`
+          };
+        }
+
+        // 4. Syntax Analysis (Pattern Matching)
+        let parsedNode = null;
+        let syntaxError = null;
+
+        // Pattern Matches (Case-Insensitive)
+        if (/^Declare\s+/i.test(trimmed)) {
+          const match = /^Declare\s+(\S+)\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const type = match[1];
+            const name = match[2];
+            
+            const validTypes = ['integer', 'int', 'float', 'string', 'boolean', 'bool', 'double', 'char'];
+            if (!validTypes.includes(type.toLowerCase())) {
+              syntaxError = `Syntax Error: Unknown type '${type}' at line ${lineNum}`;
+            } else if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
+              syntaxError = `Syntax Error: Invalid identifier '${name}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'DECLARE', varType: type, varName: name };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Declare statement. Expected 'Declare <type> <name>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Set\s+/i.test(trimmed)) {
+          const match = /^Set\s+(\S+)\s+to\s+(.+)$/i.exec(trimmed);
+          if (match) {
+            const variable = match[1];
+            const value = match[2].trim();
+            
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(variable)) {
+              syntaxError = `Syntax Error: Invalid identifier '${variable}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'SET', varName: variable, value: value };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Set statement. Expected 'Set <var> to <value>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Add\s+/i.test(trimmed)) {
+          const match = /^Add\s+(\S+)\s+and\s+(\S+)\s+store\s+in\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const op1 = match[1];
+            const op2 = match[2];
+            const dest = match[3];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(dest)) {
+              syntaxError = `Syntax Error: Invalid destination identifier '${dest}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'ADD', op1, op2, dest };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Add statement. Expected 'Add <a> and <b> store in <result>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Subtract\s+/i.test(trimmed)) {
+          const match = /^Subtract\s+(\S+)\s+from\s+(\S+)\s+store\s+in\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const op1 = match[1]; // b
+            const op2 = match[2]; // a
+            const dest = match[3];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(dest)) {
+              syntaxError = `Syntax Error: Invalid destination identifier '${dest}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'SUBTRACT', op1, op2, dest };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Subtract statement. Expected 'Subtract <b> from <a> store in <result>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Multiply\s+/i.test(trimmed)) {
+          const match = /^Multiply\s+(\S+)\s+by\s+(\S+)\s+store\s+in\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const op1 = match[1];
+            const op2 = match[2];
+            const dest = match[3];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(dest)) {
+              syntaxError = `Syntax Error: Invalid destination identifier '${dest}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'MULTIPLY', op1, op2, dest };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Multiply statement. Expected 'Multiply <a> by <b> store in <result>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Divide\s+/i.test(trimmed)) {
+          const match = /^Divide\s+(\S+)\s+by\s+(\S+)\s+store\s+in\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const op1 = match[1];
+            const op2 = match[2];
+            const dest = match[3];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(dest)) {
+              syntaxError = `Syntax Error: Invalid destination identifier '${dest}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'DIVIDE', op1, op2, dest };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Divide statement. Expected 'Divide <a> by <b> store in <result>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^If\s+/i.test(trimmed)) {
+          const greaterMatch = /^If\s+(\S+)\s+greater\s+than\s+(\S+)\s+goto\s+(\S+)$/i.exec(trimmed);
+          const lessMatch = /^If\s+(\S+)\s+less\s+than\s+(\S+)\s+goto\s+(\S+)$/i.exec(trimmed);
+          const equalMatch = /^If\s+(\S+)\s+equal\s+to\s+(\S+)\s+goto\s+(\S+)$/i.exec(trimmed);
+          
+          if (greaterMatch) {
+            parsedNode = { type: 'IF_GREATER', op1: greaterMatch[1], op2: greaterMatch[2], label: greaterMatch[3] };
+          } else if (lessMatch) {
+            parsedNode = { type: 'IF_LESS', op1: lessMatch[1], op2: lessMatch[2], label: lessMatch[3] };
+          } else if (equalMatch) {
+            parsedNode = { type: 'IF_EQUAL', op1: equalMatch[1], op2: equalMatch[2], label: equalMatch[3] };
+          } else {
+            syntaxError = `Syntax Error: Invalid If statement at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Label\s+/i.test(trimmed)) {
+          const match = /^Label\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const label = match[1];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(label)) {
+              syntaxError = `Syntax Error: Invalid label identifier '${label}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'LABEL', labelName: label };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Label statement. Expected 'Label <name>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Print\s+/i.test(trimmed)) {
+          const match = /^Print\s+(.+)$/i.exec(trimmed);
+          if (match) {
+            parsedNode = { type: 'PRINT', value: match[1].trim() };
+          } else {
+            syntaxError = `Syntax Error: Invalid Print statement. Expected 'Print <var>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Read\s+/i.test(trimmed)) {
+          const match = /^Read\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const variable = match[1];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(variable)) {
+              syntaxError = `Syntax Error: Invalid identifier '${variable}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'READ', varName: variable };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Read statement. Expected 'Read <var>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Call\s+/i.test(trimmed)) {
+          const match = /^Call\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const func = match[1];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(func)) {
+              syntaxError = `Syntax Error: Invalid function identifier '${func}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'CALL', funcName: func };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Call statement. Expected 'Call <funcname>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Return\s*/i.test(trimmed)) {
+          const match = /^Return\s*(.*)$/i.exec(trimmed);
+          parsedNode = { type: 'RETURN', value: match[1].trim() };
+        }
+        
+        else if (/^Increment\s+/i.test(trimmed)) {
+          const match = /^Increment\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const variable = match[1];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(variable)) {
+              syntaxError = `Syntax Error: Invalid identifier '${variable}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'INCREMENT', varName: variable };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Increment statement. Expected 'Increment <var>' at line ${lineNum}`;
+          }
+        }
+        
+        else if (/^Decrement\s+/i.test(trimmed)) {
+          const match = /^Decrement\s+(\S+)$/i.exec(trimmed);
+          if (match) {
+            const variable = match[1];
+            if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(variable)) {
+              syntaxError = `Syntax Error: Invalid identifier '${variable}' at line ${lineNum}`;
+            } else {
+              parsedNode = { type: 'DECREMENT', varName: variable };
+            }
+          } else {
+            syntaxError = `Syntax Error: Invalid Decrement statement. Expected 'Decrement <var>' at line ${lineNum}`;
+          }
+        }
+        
+        else {
+          syntaxError = `Syntax Error: Unrecognized statement pattern at line ${lineNum}`;
+        }
+
+        if (syntaxError) {
+          return { success: false, code: null, phase: 'syntax', tokens: tokens, error: syntaxError };
+        }
+
+        // Helper validation function
+        const checkOperand = (operand) => {
+          if (!operand) return { ok: true };
+          if (/^\d+(\.\d+)?$/.test(operand)) return { ok: true, isLiteral: true };
+          if (/^"[^"]*"$/.test(operand) || /^'[^']*'$/.test(operand)) return { ok: true, isLiteral: true };
+          if (/^(true|false)$/i.test(operand)) return { ok: true, isLiteral: true };
+          
+          if (this.variables[operand]) {
+            return { ok: true, isLiteral: false, type: this.variables[operand].type };
+          }
+          return { ok: false, message: `Semantic Error: Undeclared variable '${operand}' used before declaration at line ${lineNum}` };
+        };
+
+        // 5. Semantic Analysis
+        let semanticError = null;
+        
+        if (parsedNode.type === 'DECLARE') {
+          const { varName, varType } = parsedNode;
+          if (this.variables[varName]) {
+            semanticError = `Semantic Error: Variable '${varName}' is already declared at line ${lineNum}`;
+          } else {
+            const count = Object.keys(this.variables).length;
+            const memAddr = '0x' + (4096 + count * 4).toString(16).toUpperCase();
+            this.variables[varName] = {
+              name: varName,
+              type: varType.toLowerCase(),
+              value: 'undefined',
+              scope: 'global',
+              address: memAddr
+            };
+          }
+        }
+        
+        else if (parsedNode.type === 'SET') {
+          const { varName, value } = parsedNode;
+          const targetCheck = checkOperand(varName);
+          if (!targetCheck.ok) {
+            semanticError = targetCheck.message;
+          } else {
+            const valCheck = checkOperand(value);
+            if (!valCheck.ok) {
+              semanticError = valCheck.message;
+            } else {
+              let simulatedVal = value;
+              if (!valCheck.isLiteral) {
+                simulatedVal = this.variables[value].value;
+              }
+              this.variables[varName].value = simulatedVal;
+            }
+          }
+        }
+        
+        else if (['ADD', 'SUBTRACT', 'MULTIPLY', 'DIVIDE'].includes(parsedNode.type)) {
+          const { op1, op2, dest } = parsedNode;
+          const destCheck = checkOperand(dest);
+          if (!destCheck.ok) {
+            semanticError = destCheck.message;
+          } else {
+            const op1Check = checkOperand(op1);
+            if (!op1Check.ok) {
+              semanticError = op1Check.message;
+            } else {
+              const op2Check = checkOperand(op2);
+              if (!op2Check.ok) {
+                semanticError = op2Check.message;
+              } else {
+                let v1 = op1;
+                let v2 = op2;
+                if (!op1Check.isLiteral) v1 = this.variables[op1].value;
+                if (!op2Check.isLiteral) v2 = this.variables[op2].value;
+                
+                let resultVal = 'undefined';
+                const n1 = parseFloat(v1);
+                const n2 = parseFloat(v2);
+                
+                if (!isNaN(n1) && !isNaN(n2)) {
+                  if (parsedNode.type === 'ADD') resultVal = (n1 + n2).toString();
+                  else if (parsedNode.type === 'SUBTRACT') resultVal = (n2 - n1).toString(); // subtract b from a -> a - b. op1=b, op2=a
+                  else if (parsedNode.type === 'MULTIPLY') resultVal = (n1 * n2).toString();
+                  else if (parsedNode.type === 'DIVIDE') {
+                    resultVal = n2 !== 0 ? (n1 / n2).toString() : 'undefined';
+                  }
+                }
+                this.variables[dest].value = resultVal;
+              }
+            }
+          }
+        }
+        
+        else if (['IF_GREATER', 'IF_LESS', 'IF_EQUAL'].includes(parsedNode.type)) {
+          const { op1, op2, label } = parsedNode;
+          const op1Check = checkOperand(op1);
+          if (!op1Check.ok) {
+            semanticError = op1Check.message;
+          } else {
+            const op2Check = checkOperand(op2);
+            if (!op2Check.ok) {
+              semanticError = op2Check.message;
+            } else {
+              if (!this.labels.has(label)) {
+                semanticError = `Semantic Error: Target label '${label}' is not defined in this program (use 'Label ${label}') at line ${lineNum}`;
+              }
+            }
+          }
+        }
+        
+        else if (parsedNode.type === 'PRINT') {
+          const valCheck = checkOperand(parsedNode.value);
+          if (!valCheck.ok) {
+            semanticError = valCheck.message;
+          }
+        }
+        
+        else if (parsedNode.type === 'READ') {
+          const varCheck = checkOperand(parsedNode.varName);
+          if (!varCheck.ok) {
+            semanticError = varCheck.message;
+          }
+        }
+        
+        else if (parsedNode.type === 'RETURN') {
+          if (parsedNode.value) {
+            const valCheck = checkOperand(parsedNode.value);
+            if (!valCheck.ok) {
+              semanticError = valCheck.message;
+            }
+          }
+        }
+        
+        else if (['INCREMENT', 'DECREMENT'].includes(parsedNode.type)) {
+          const { varName } = parsedNode;
+          const varCheck = checkOperand(varName);
+          if (!varCheck.ok) {
+            semanticError = varCheck.message;
+          } else {
+            const varType = this.variables[varName].type;
+            const numericTypes = ['integer', 'int', 'float', 'double'];
+            if (!numericTypes.includes(varType)) {
+              semanticError = `Semantic Error: Cannot ${parsedNode.type.toLowerCase()} non-numeric variable '${varName}' of type '${varType}' at line ${lineNum}`;
+            } else {
+              let currentVal = parseFloat(this.variables[varName].value);
+              if (!isNaN(currentVal)) {
+                this.variables[varName].value = (parsedNode.type === 'INCREMENT' ? currentVal + 1 : currentVal - 1).toString();
+              }
+            }
+          }
+        }
+
+        if (semanticError) {
+          return { success: false, code: null, phase: 'semantic', tokens: tokens, error: semanticError };
+        }
+
+        // 6. TAC Generation
+        let tacCode = '';
+        if (parsedNode.type === 'DECLARE') {
+          let cleanType = parsedNode.varType;
+          if (cleanType.toLowerCase() === 'integer') cleanType = 'int';
+          if (cleanType.toLowerCase() === 'boolean') cleanType = 'bool';
+          tacCode = `declare ${cleanType} ${parsedNode.varName}`;
+        }
+        
+        else if (parsedNode.type === 'SET') {
+          tacCode = `${parsedNode.varName} = ${parsedNode.value}`;
+        }
+        
+        else if (['ADD', 'SUBTRACT', 'MULTIPLY', 'DIVIDE'].includes(parsedNode.type)) {
+          const { op1, op2, dest } = parsedNode;
+          const temp = this.nextTemp();
+          
+          let opChar = '+';
+          let op1Val = op1;
+          let op2Val = op2;
+          
+          if (parsedNode.type === 'ADD') {
+            opChar = '+';
+          } else if (parsedNode.type === 'SUBTRACT') {
+            opChar = '-';
+            op1Val = op2; // subtract b from a -> a - b. op1=b, op2=a
+            op2Val = op1;
+          } else if (parsedNode.type === 'MULTIPLY') {
+            opChar = '*';
+          } else if (parsedNode.type === 'DIVIDE') {
+            opChar = '/';
+          }
+          tacCode = `${temp} = ${op1Val} ${opChar} ${op2Val}\n${dest} = ${temp}`;
+        }
+        
+        else if (['IF_GREATER', 'IF_LESS', 'IF_EQUAL'].includes(parsedNode.type)) {
+          let opSym = '>';
+          if (parsedNode.type === 'IF_LESS') opSym = '<';
+          if (parsedNode.type === 'IF_EQUAL') opSym = '==';
+          tacCode = `if ${parsedNode.op1} ${opSym} ${parsedNode.op2} goto ${parsedNode.label}`;
+        }
+        
+        else if (parsedNode.type === 'LABEL') {
+          tacCode = `${parsedNode.labelName}:`;
+        }
+        
+        else if (parsedNode.type === 'PRINT') {
+          tacCode = `print ${parsedNode.value}`;
+        }
+        
+        else if (parsedNode.type === 'READ') {
+          tacCode = `read ${parsedNode.varName}`;
+        }
+        
+        else if (parsedNode.type === 'CALL') {
+          tacCode = `call ${parsedNode.funcName}`;
+        }
+        
+        else if (parsedNode.type === 'RETURN') {
+          tacCode = parsedNode.value ? `return ${parsedNode.value}` : 'return';
+        }
+        
+        else if (parsedNode.type === 'INCREMENT') {
+          tacCode = `${parsedNode.varName} = ${parsedNode.varName} + 1`;
+        }
+        
+        else if (parsedNode.type === 'DECREMENT') {
+          tacCode = `${parsedNode.varName} = ${parsedNode.varName} - 1`;
+        }
+
+        return { success: true, code: tacCode, phase: 'tac', tokens: tokens, error: null };
+      }
+
+      generatePhaseDetails() {
+        // Lexical
+        let totalTokensCount = 0;
+        const tokensByType = {};
+        this.allTokens.forEach(tLine => {
+          tLine.list.forEach(tok => {
+            totalTokensCount++;
+            tokensByType[tok.type] = (tokensByType[tok.type] || 0) + 1;
+          });
+        });
+
+        const lexErrors = this.errors.filter(e => e.phase === 'lexical');
+        this.phaseDetails.lexical = `Tokenization Summary:\n- Status: ${lexErrors.length === 0 ? 'SUCCESS ✓' : 'FAILED ✗'}\n- Total tokens generated: ${totalTokensCount}\n- Breakdown by type:\n${
+          Object.entries(tokensByType).map(([k, v]) => `  • ${k}: ${v}`).join('\n') || '  No tokens.'
+        }\n${lexErrors.length > 0 ? `\nErrors found:\n${lexErrors.map(e => `[Line ${e.line}] ${e.message}`).join('\n')}` : '\nNo lexical errors.'}`;
+
+        // Syntax
+        const synErrors = this.errors.filter(e => e.phase === 'syntax');
+        this.phaseDetails.syntax = `Grammar Match Summary:\n- Status: ${synErrors.length === 0 && lexErrors.length === 0 ? 'SUCCESS ✓' : 'FAILED ✗'}\n- Checked against 15 natural language grammar patterns.\n${
+          synErrors.length > 0 ? `\nErrors found:\n${synErrors.map(e => `[Line ${e.line}] ${e.message}`).join('\n')}` : '\nAll statements matched valid grammar structures.'
+        }`;
+
+        // Semantic
+        const semErrors = this.errors.filter(e => e.phase === 'semantic');
+        this.phaseDetails.semantic = `Context Checks Summary:\n- Status: ${semErrors.length === 0 && synErrors.length === 0 && lexErrors.length === 0 ? 'SUCCESS ✓' : 'FAILED ✗'}\n- Verified declarations before use.\n- Blocked duplicate variable declarations.\n- Checked variable data type compatibilities.\n${
+          semErrors.length > 0 ? `\nErrors found:\n${semErrors.map(e => `[Line ${e.line}] ${e.message}`).join('\n')}` : '\nAll declarations and usages are semantically valid.'
+        }`;
+
+        // Symbol Table
+        const symbolCount = Object.keys(this.variables).length;
+        this.phaseDetails.symbol = `Symbol Table Allocation:\n- Status: SUCCESS ✓\n- Active variables in memory: ${symbolCount}\n- Target scope: global\n- Address map range: 0x1000 - ${
+          symbolCount > 0 ? '0x' + (4096 + (symbolCount - 1) * 4).toString(16).toUpperCase() : '0x1000'
+        }\n\nRegistered Entries:\n${
+          Object.values(this.variables).map(v => `• ${v.name} -> Type: ${v.type}, Scope: ${v.scope}, Memory: ${v.address}, Last Simulated Value: ${v.value}`).join('\n') || 'No variables declared.'
+        }`;
+
+        // TAC Gen
+        const successTac = this.tacLines.filter(t => t.success && t.code).length;
+        const totalTacLines = this.tacLines.filter(t => t.code).flatMap(t => t.code.split('\n')).length;
+        this.phaseDetails.tac = `Three-Address Code Generation:\n- Status: ${this.errors.length === 0 ? 'SUCCESS ✓' : 'PARTIAL/FAILED ✗'}\n- Input lines mapped: ${successTac} / ${this.tacLines.length}\n- Generated TAC lines: ${totalTacLines}\n\nCompiler optimization status: No optimization passes executed (straight-line generation).`;
+      }
+    }
+
+    // Global compiler instance
+    const compiler = new Compiler();
+
+    /* =========================================================================
+       3. SYNTAX HIGHLIGHTING UTILITIES
+       ========================================================================= */
+    function highlightTAC(tacText) {
+      if (!tacText) return '';
+      // Escape HTML
+      let html = tacText
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      // Comments
+      html = html.replace(/(#.*)$/gm, '<span class="hl-comm">$1</span>');
+
+      // Keywords
+      const keywords = /\b(declare|if|goto|print|read|call|return)\b/g;
+      html = html.replace(keywords, '<span class="hl-kw">$1</span>');
+
+      // Types
+      const types = /\b(int|float|string|bool|double|char)\b/g;
+      html = html.replace(types, '<span class="hl-type">$1</span>');
+
+      // Operators
+      const operators = /(\+|-|\*|\/|==|&lt;|&gt;|=)/g;
+      html = html.replace(operators, '<span class="hl-op">$1</span>');
+
+      // Temporaries
+      const temps = /\b(t\d+)\b/g;
+      html = html.replace(temps, '<span class="hl-temp">$1</span>');
+
+      return html;
+    }
+
+    /* =========================================================================
+       4. NAVIGATION & VIEW ROUTING
+       ========================================================================= */
+    let currentView = 'home';
+    
+    function navigateTo(viewId) {
+      currentView = viewId;
+      
+      // Update nav links active class
+      document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove('active');
+      });
+      const activeLink = document.getElementById(`link-${viewId}`);
+      if (activeLink) activeLink.classList.add('active');
+
+      // Toggle View Sections
+      document.querySelectorAll('.view-container').forEach(container => {
+        container.classList.remove('active');
+        container.style.opacity = '0';
+      });
+
+      const activeView = document.getElementById(`view-${viewId}`);
+      if (activeView) {
+        activeView.classList.add('active');
+        // Small delay for fade transition
+        setTimeout(() => {
+          activeView.style.opacity = '1';
+        }, 50);
+      }
+
+      // Sync specific views
+      if (viewId === 'playground') {
+        onEditorInput();
+      }
+    }
+
+    /* =========================================================================
+       5. INTERACTIVE MINI-DEMO ON HOME PAGE
+       ========================================================================= */
+    const demoData = {
+      declare: {
+        input: 'Declare integer counter',
+        tokens: [
+          { type: 'KEYWORD', val: 'Declare' },
+          { type: 'TYPE', val: 'integer' },
+          { type: 'IDENTIFIER', val: 'counter' }
+        ],
+        tac: 'declare int counter'
+      },
+      set: {
+        input: 'Set counter to 100',
+        tokens: [
+          { type: 'KEYWORD', val: 'Set' },
+          { type: 'IDENTIFIER', val: 'counter' },
+          { type: 'KEYWORD', val: 'to' },
+          { type: 'NUMBER', val: '100' }
+        ],
+        tac: 'counter = 100'
+      },
+      arithmetic: {
+        input: 'Add counter and 5 store in nextVal',
+        tokens: [
+          { type: 'KEYWORD', val: 'Add' },
+          { type: 'IDENTIFIER', val: 'counter' },
+          { type: 'KEYWORD', val: 'and' },
+          { type: 'NUMBER', val: '5' },
+          { type: 'KEYWORD', val: 'store' },
+          { type: 'KEYWORD', val: 'in' },
+          { type: 'IDENTIFIER', val: 'nextVal' }
+        ],
+        tac: 't1 = counter + 5\nnextVal = t1'
+      },
+      if: {
+        input: 'If counter greater than nextVal goto L1',
+        tokens: [
+          { type: 'KEYWORD', val: 'If' },
+          { type: 'IDENTIFIER', val: 'counter' },
+          { type: 'KEYWORD', val: 'greater' },
+          { type: 'KEYWORD', val: 'than' },
+          { type: 'IDENTIFIER', val: 'nextVal' },
+          { type: 'KEYWORD', val: 'goto' },
+          { type: 'IDENTIFIER', val: 'L1' }
+        ],
+        tac: 'if counter &gt; nextVal goto L1'
+      },
+      inc: {
+        input: 'Increment counter',
+        tokens: [
+          { type: 'KEYWORD', val: 'Increment' },
+          { type: 'IDENTIFIER', val: 'counter' }
+        ],
+        tac: 'counter = counter + 1'
+      }
+    };
+
+    function runDemoCompile() {
+      const select = document.getElementById('demo-template-select');
+      const data = demoData[select.value];
+      if (!data) return;
+
+      document.getElementById('demo-input-val').innerText = data.input;
+      
+      // Tokens chips
+      const tokensContainer = document.getElementById('demo-tokens-val');
+      tokensContainer.innerHTML = '';
+      data.tokens.forEach(t => {
+        const chip = document.createElement('div');
+        chip.className = `token-chip ${t.type.toLowerCase()}`;
+        chip.innerHTML = `<span class="token-type">${t.type}</span><span class="token-val">${t.val}</span>`;
+        tokensContainer.appendChild(chip);
+      });
+
+      // TAC display
+      document.getElementById('demo-tac-val').innerHTML = highlightTAC(data.tac);
+    }
+
+    function loadDemoIntoPlayground() {
+      const select = document.getElementById('demo-template-select');
+      const data = demoData[select.value];
+      
+      // If we need variables declared first, prepend declarations to make playground succeed
+      let codeToInsert = '';
+      if (select.value === 'set') {
+        codeToInsert = "Declare integer counter\n";
+      } else if (select.value === 'arithmetic') {
+        codeToInsert = "Declare integer counter\nDeclare integer nextVal\nSet counter to 10\n";
+      } else if (select.value === 'if') {
+        codeToInsert = "Declare integer counter\nDeclare integer nextVal\nLabel L1\n";
+      } else if (select.value === 'inc') {
+        codeToInsert = "Declare integer counter\n";
+      }
+      codeToInsert += data.input;
+
+      const editor = document.getElementById('playground-editor');
+      editor.value = codeToInsert;
+      
+      navigateTo('playground');
+      setTimeout(() => {
+        compilePlayground();
+      }, 100);
+    }
+
+    /* =========================================================================
+       6. COMPILER PLAYGROUND CONTROLS & RENDERERS
+       ========================================================================= */
+    let currentTab = 'tac';
+
+    function onEditorInput() {
+      const editor = document.getElementById('playground-editor');
+      const charLineCounts = document.getElementById('char-line-counts');
+      const lines = editor.value.split('\n');
+      const lineCount = lines.length;
+      const charCount = editor.value.length;
+      
+      charLineCounts.innerText = `Lines: ${lineCount} | Chars: ${charCount}`;
+      updateLineNumbersGutter(lineCount);
+    }
+
+    function updateLineNumbersGutter(count) {
+      const gutter = document.getElementById('line-numbers-gutter');
+      gutter.innerHTML = '';
+      for (let i = 1; i <= count; i++) {
+        const numDiv = document.createElement('div');
+        numDiv.className = 'line-num';
+        numDiv.id = `gutter-line-${i}`;
+        numDiv.innerText = i;
+        gutter.appendChild(numDiv);
+      }
+      syncEditorScroll();
+    }
+
+    function syncEditorScroll() {
+      const gutter = document.getElementById('line-numbers-gutter');
+      const editor = document.getElementById('playground-editor');
+      gutter.scrollTop = editor.scrollTop;
+    }
+
+    function insertExample(text) {
+      const editor = document.getElementById('playground-editor');
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const val = editor.value;
+      
+      editor.value = val.substring(0, start) + text + (start === end ? '\n' : '') + val.substring(end);
+      editor.selectionStart = editor.selectionEnd = start + text.length + (start === end ? 1 : 0);
+      editor.focus();
+      onEditorInput();
+    }
+
+    function clearPlayground() {
+      const editor = document.getElementById('playground-editor');
+      editor.value = '';
+      onEditorInput();
+      
+      // Reset TAC Output
+      document.getElementById('tac-banner').className = 'output-banner empty';
+      document.getElementById('tac-banner').innerText = 'Enter code and click compile.';
+      document.getElementById('tac-code-display').innerHTML = '<span style="color: var(--text-muted);">// Ready to compile...</span>';
+      
+      // Reset Tokens
+      document.getElementById('total-tokens-count').innerText = 'Tokens: 0';
+      document.getElementById('token-summary-breakdown').innerText = 'No tokens detected yet.';
+      document.getElementById('tokens-display').innerHTML = '<span style="color: var(--text-muted);">Lexical tokens will be displayed here after compiling.</span>';
+      
+      // Reset Symbol Table
+      document.getElementById('symbol-table-display').querySelector('tbody').innerHTML = `
+        <tr>
+          <td colspan="5" style="text-align: center; color: var(--text-muted); font-style: italic;">
+            No variables declared yet. Use "Declare &lt;type&gt; &lt;name&gt;"
+          </td>
+        </tr>
+      `;
+      
+      // Reset Pipeline Status
+      document.querySelectorAll('.pipeline-node').forEach(node => {
+        node.className = 'pipeline-node';
+        if (node.id === 'node-lexical') node.classList.add('selected');
+      });
+      
+      // Reset Detail Box
+      showPhaseDetail('lexical');
+      document.getElementById('phase-stats-box').innerText = 'No stats available. Compile code first.';
+      document.getElementById('phase-status-badge').innerText = 'PENDING';
+      document.getElementById('phase-status-badge').style.color = 'var(--text-muted)';
+      
+      // Reset error gutter lines
+      document.querySelectorAll('.line-num').forEach(el => el.classList.remove('error-line-num'));
+    }
+
+    function compilePlayground() {
+      const editor = document.getElementById('playground-editor');
+      const code = editor.value;
+      
+      if (!code.trim()) {
+        clearPlayground();
+        return;
+      }
+
+      // Disable compile action visually and start phase animations
+      animateCompilerPipeline();
+    }
+
+    // Run pipeline animation sequence (200ms delay per phase)
+    function animateCompilerPipeline() {
+      const nodes = [
+        { id: 'node-lexical', phase: 'lexical' },
+        { id: 'node-syntax', phase: 'syntax' },
+        { id: 'node-semantic', phase: 'semantic' },
+        { id: 'node-symbol', phase: 'symbol' },
+        { id: 'node-tac', phase: 'tac' }
+      ];
+
+      // Remove status classes
+      nodes.forEach(node => {
+        const el = document.getElementById(node.id);
+        el.className = 'pipeline-node';
+      });
+
+      // Clear output display temporarily to show loading
+      document.getElementById('tac-code-display').innerHTML = `
+        <div class="skeleton" style="width: 80%; margin-bottom: 0.5rem;"></div>
+        <div class="skeleton" style="width: 50%; margin-bottom: 0.5rem;"></div>
+        <div class="skeleton" style="width: 70%; margin-bottom: 0.5rem;"></div>
+      `;
+      document.getElementById('tac-banner').className = 'output-banner empty';
+      document.getElementById('tac-banner').innerHTML = '<div class="skeleton" style="width: 150px; height: 1rem;"></div>';
+
+      // Compile raw data immediately
+      const editor = document.getElementById('playground-editor');
+      const code = editor.value;
+      const compileSuccess = compiler.compile(code);
+
+      // Trigger sequential lighting
+      let stepIndex = 0;
+      
+      function runNextStep() {
+        if (stepIndex < nodes.length) {
+          const current = nodes[stepIndex];
+          const el = document.getElementById(current.id);
+          el.classList.add('active-phase');
+          
+          setTimeout(() => {
+            el.classList.remove('active-phase');
+            
+            // Check status of compilation at this step
+            const status = compiler.phaseStatus[current.phase];
+            if (status === 'pass') {
+              el.classList.add('pass');
+            } else if (status === 'fail') {
+              el.classList.add('fail');
+            }
+            
+            stepIndex++;
+            runNextStep();
+          }, 200);
+        } else {
+          // Completed all animations, display final outputs
+          renderPlaygroundOutputs(compileSuccess);
+        }
+      }
+
+      runNextStep();
+    }
+
+    function renderPlaygroundOutputs(success) {
+      // 1. Render Gutter Errors
+      document.querySelectorAll('.line-num').forEach(el => el.classList.remove('error-line-num'));
+      compiler.errors.forEach(err => {
+        const lineEl = document.getElementById(`gutter-line-${err.line}`);
+        if (lineEl) lineEl.classList.add('error-line-num');
+      });
+
+      // 2. Render TAC Tab
+      const banner = document.getElementById('tac-banner');
+      const display = document.getElementById('tac-code-display');
+      display.innerHTML = '';
+      
+      if (success) {
+        banner.className = 'output-banner success';
+        banner.innerText = 'Compilation Successful! All lines generated TAC code.';
+      } else {
+        banner.className = 'output-banner error';
+        banner.innerText = `Compilation Failed with ${compiler.errors.length} error(s). Check red lines below.`;
+      }
+
+      compiler.tacLines.forEach(line => {
+        if (line.code === '' && !line.error) return; // skip rendering blank empty lines visually in TAC
+        
+        const lineDiv = document.createElement('div');
+        lineDiv.className = `tac-line ${line.success ? 'tac-success-line' : 'tac-error-line'}`;
+        
+        const numSpan = document.createElement('span');
+        numSpan.className = 'tac-line-num';
+        numSpan.innerText = line.line;
+        
+        const codeSpan = document.createElement('span');
+        codeSpan.className = 'tac-code';
+        
+        if (line.success) {
+          codeSpan.innerHTML = highlightTAC(line.code);
+        } else {
+          codeSpan.innerText = line.error;
+        }
+        
+        lineDiv.appendChild(numSpan);
+        lineDiv.appendChild(codeSpan);
+        display.appendChild(lineDiv);
+      });
+
+      if (display.children.length === 0) {
+        display.innerHTML = '<span style="color: var(--text-muted);">// No output generated (blank source)</span>';
+      }
+
+      // 3. Render Tokens Tab
+      const totalTokensCountEl = document.getElementById('total-tokens-count');
+      const breakdownEl = document.getElementById('token-summary-breakdown');
+      const tokensDisplay = document.getElementById('tokens-display');
+      
+      let totalTokens = 0;
+      const typeBreakdown = {};
+      tokensDisplay.innerHTML = '';
+
+      compiler.allTokens.forEach(tLine => {
+        const lineDiv = document.createElement('div');
+        lineDiv.className = 'token-line';
+        
+        const header = document.createElement('div');
+        header.className = 'token-line-header';
+        header.innerHTML = `<span>Line ${tLine.line}</span><span>${tLine.list.length} tokens</span>`;
+        
+        const chips = document.createElement('div');
+        chips.className = 'token-chips';
+        
+        tLine.list.forEach(t => {
+          totalTokens++;
+          typeBreakdown[t.type] = (typeBreakdown[t.type] || 0) + 1;
+          
+          const chip = document.createElement('div');
+          chip.className = `token-chip ${t.type.toLowerCase()}`;
+          chip.innerHTML = `<span class="token-type">${t.type}</span><span class="token-val">${t.value}</span>`;
+          chips.appendChild(chip);
+        });
+
+        lineDiv.appendChild(header);
+        lineDiv.appendChild(chips);
+        tokensDisplay.appendChild(lineDiv);
+      });
+
+      totalTokensCountEl.innerText = `Tokens: ${totalTokens}`;
+      breakdownEl.innerHTML = Object.entries(typeBreakdown)
+        .map(([k, v]) => `• <strong>${k}</strong>: ${v}`)
+        .join(', ') || 'No tokens parsed.';
+
+      if (totalTokens === 0) {
+        tokensDisplay.innerHTML = '<span style="color: var(--text-muted);">Lexical tokens will be displayed here after compiling.</span>';
+      }
+
+      // 4. Render Symbol Table
+      const symbolTbody = document.getElementById('symbol-table-display').querySelector('tbody');
+      symbolTbody.innerHTML = '';
+      
+      const vars = Object.values(compiler.variables);
+      if (vars.length === 0) {
+        symbolTbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--text-muted); font-style: italic;">
+              No variables declared yet. Use "Declare &lt;type&gt; &lt;name&gt;"
+            </td>
+          </tr>
+        `;
+      } else {
+        vars.forEach(v => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="name">${v.name}</td>
+            <td class="type-col">${v.type}</td>
+            <td class="val-col">${v.value}</td>
+            <td>${v.scope}</td>
+            <td>${v.address}</td>
+          `;
+          symbolTbody.appendChild(row);
+        });
+      }
+
+      // 5. Update Phase Detail Panel
+      showPhaseDetail(selectedPhase || 'lexical');
+    }
+
+    let selectedPhase = 'lexical';
+    function showPhaseDetail(phaseKey) {
+      selectedPhase = phaseKey;
+      
+      // Update selected class in visual pipeline
+      document.querySelectorAll('.pipeline-node').forEach(node => {
+        node.classList.remove('selected');
+      });
+      document.getElementById(`node-${phaseKey}`).classList.add('selected');
+
+      const titles = {
+        lexical: 'Lexical Analysis',
+        syntax: 'Syntax Analysis',
+        semantic: 'Semantic Analysis',
+        symbol: 'Symbol Table Management',
+        tac: 'Three-Address Code Generation'
+      };
+
+      const descs = {
+        lexical: 'Scans the raw source characters line-by-line using regular expressions, categorizing matched strings into structured tokens.',
+        syntax: 'Matches the token patterns against grammar definitions to build high-level syntax nodes or reports pattern errors.',
+        semantic: 'Ensures variables are declared prior to reference, prevents duplicate naming definitions, and verifies type rules.',
+        symbol: 'Coordinates mock hardware stack addresses and scopes, mapping active runtime values simulated during the compiler run.',
+        tac: 'Translates parsed syntax nodes into simplified, flat Three-Address Code, emitting necessary compiler temporaries.'
+      };
+
+      document.getElementById('phase-name').innerText = titles[phaseKey];
+      document.getElementById('phase-description').innerText = descs[phaseKey];
+      
+      // Update status badge
+      const badge = document.getElementById('phase-status-badge');
+      const status = compiler.phaseStatus[phaseKey];
+      badge.innerText = status.toUpperCase();
+      
+      if (status === 'pass') {
+        badge.style.color = 'var(--success-color)';
+      } else if (status === 'fail') {
+        badge.style.color = 'var(--error-color)';
+      } else {
+        badge.style.color = 'var(--text-muted)';
+      }
+
+      // Update stat text
+      const statsBox = document.getElementById('phase-stats-box');
+      if (compiler.phaseDetails[phaseKey]) {
+        statsBox.innerText = compiler.phaseDetails[phaseKey];
+      } else {
+        statsBox.innerText = 'No compilation records found. Enter instruction code and compile.';
+      }
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+
+      // Find the button with onclick matching the tabId
+      const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+      if (targetBtn) targetBtn.classList.add('active');
+      
+      const targetContent = document.getElementById(`tab-${tabId}`);
+      if (targetContent) targetContent.classList.add('active');
+    }
+
+    /* =========================================================================
+       7. BONUS FEATURES IMPLEMENTATION
+       ========================================================================= */
+    function copyTacOutput() {
+      const tacCodeLines = compiler.tacLines.filter(t => t.success && t.code).map(t => t.code);
+      if (tacCodeLines.length === 0) {
+        alert('No generated TAC output to copy!');
+        return;
+      }
+      const textToCopy = tacCodeLines.join('\n');
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        const copyBtn = document.querySelector('[onclick="copyTacOutput()"]');
+        const oldText = copyBtn.innerText;
+        copyBtn.innerText = 'Copied!';
+        copyBtn.style.borderColor = 'var(--success-color)';
+        setTimeout(() => {
+          copyBtn.innerText = oldText;
+          copyBtn.style.borderColor = '';
+        }, 1500);
+      });
+    }
+
+    function downloadTacFile() {
+      const tacCodeLines = compiler.tacLines.filter(t => t.success && t.code).map(t => t.code);
+      if (tacCodeLines.length === 0) {
+        alert('No compiled TAC output to download!');
+        return;
+      }
+      const textToDownload = tacCodeLines.join('\n');
+      const blob = new Blob([textToDownload], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'program.tac';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function shareCode() {
+      const editor = document.getElementById('playground-editor');
+      const code = editor.value;
+      if (!code.trim()) {
+        alert('Type some code in the editor before sharing!');
+        return;
+      }
+      
+      window.location.hash = '#' + encodeURIComponent(code);
+      const shareUrl = window.location.href;
+      
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        alert('Share URL link copied to clipboard! You can share this compiler code state.');
+      });
+    }
+
+    /* =========================================================================
+       8. THEME TOGGLING & LOCAL STORAGE
+       ========================================================================= */
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle('light');
+      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    }
+
+    // Initialize Theme
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+      document.body.classList.add('light');
+    } else {
+      document.body.classList.remove('light');
+    }
+
+    /* =========================================================================
+       9. LEARN PAGE ACCORDION TRIGGERS
+       ========================================================================= */
+    function toggleAccordion(index) {
+      const item = document.getElementById(`learn-acc-${index}`);
+      if (!item) return;
+      const content = item.querySelector('.accordion-content');
+      if (!content) return;
+      
+      const isOpen = item.classList.contains('active');
+      
+      // Close all accordions first for smooth toggle
+      document.querySelectorAll('.accordion-item').forEach(acc => {
+        acc.classList.remove('active');
+        const accContent = acc.querySelector('.accordion-content');
+        if (accContent) accContent.style.maxHeight = '0';
+      });
+
+      if (!isOpen) {
+        item.classList.add('active');
+        content.style.maxHeight = content.scrollHeight + 'px';
+      }
+    }
+
+    /* =========================================================================
+       10. APP INITIALIZATION & LOADERS
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      runDemoCompile();
+      
+      const editorEl = document.getElementById('playground-editor');
+      if (editorEl) {
+        // Keyboard Shortcut (Ctrl+Enter to compile)
+        editorEl.addEventListener('keydown', function(e) {
+          if (e.ctrlKey && e.key === 'Enter') {
+            e.preventDefault();
+            compilePlayground();
+          }
+        });
+      }
+      
+      // Check if hash contains encoded code to load
+      if (window.location.hash) {
+        const code = decodeURIComponent(window.location.hash.substring(1));
+        const editor = document.getElementById('playground-editor');
+        if (editor) {
+          editor.value = code;
+          onEditorInput();
+          navigateTo('playground');
+          setTimeout(() => {
+            compilePlayground();
+          }, 150);
+        }
+      } else {
+        // Initial input size sync
+        onEditorInput();
+      }
+    });
+  </script>
+</body>
+</html>
